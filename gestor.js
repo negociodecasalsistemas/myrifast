@@ -43,6 +43,7 @@ async function painel() {
       <button type="button" data-aba="rifas" class="ativa">Rifas</button>
       <button type="button" data-aba="equipe">Equipe</button>
       <button type="button" data-aba="imagens">Imagens</button>
+      <button type="button" data-aba="cor">Cor</button>
     </nav>
     <section data-tela="rifas">
       <div id="listaRifas" class="pag"></div>
@@ -57,6 +58,11 @@ async function painel() {
     </section>
     <section data-tela="imagens" hidden>
       <div id="listaImagens" class="pag"></div>
+    </section>
+    <section data-tela="cor" hidden>
+      <p class="vazio">Cor de fundo da tela inicial do site</p>
+      <div id="cores" class="cores"></div>
+      <label>Outra cor<input id="corLivre" type="color" value="#000000"></label>
     </section>
   </main>
   <dialog id="editor"><form id="formRifa">
@@ -74,7 +80,10 @@ async function painel() {
         <label>Quantidade de números<input name="total" type="number" min="10" max="300" required></label>
         <label>Valor de cada (R$)<input name="preco" type="number" min="1" step="0.01" required></label>
       </div>
-      <label>Situação<select name="status"><option value="pausada">Pausada (não vende)</option><option value="aberta">Aberta</option><option value="arquivada">Arquivada</option></select></label>
+      <div class="dois">
+        <label>Cidade<input name="cidade" maxlength="40" placeholder="Cidade - UF"></label>
+        <label>Situação<select name="status"><option value="pausada">Pausada</option><option value="aberta">Aberta</option><option value="arquivada">Arquivada</option></select></label>
+      </div>
     </div>
     <div class="passo" data-passo="1">
       <label>Prêmios (um por linha)<textarea name="premios" rows="3" maxlength="400" required></textarea></label>
@@ -167,6 +176,18 @@ async function painel() {
     tentar(async () => { await gravar({ ["organizadores/" + chave]: novo }); $("#formEquipe").reset(); aviso(`${email} autorizado.`); });
   };
 
+  // ---------- Cor da tela inicial ----------
+  const CORES = [["Preto", ""], ["Vinho", "#5c120d"], ["Azul", "#14285a"], ["Verde", "#0f4a35"], ["Roxo", "#3b1a5c"], ["Marrom", "#4a3322"]];
+  const salvarCor = (cor) => tentar(async () => { await gravar({ "capas/_site": { cor } }); marcarCor(cor); aviso("Cor da tela inicial salva."); });
+  function marcarCor(cor) {
+    $("#corLivre").value = cor || "#000000";
+    $$("#cores button").forEach((b) => b.classList.toggle("ativa", b.dataset.cor === cor));
+  }
+  $("#cores").replaceChildren(...CORES.map(([nome, cor]) =>
+    el("button", { type: "button", "data-cor": cor, style: `background:${cor || "#0a0a0a"}`, onclick: () => salvarCor(cor) }, nome)));
+  $("#corLivre").onchange = () => salvarCor($("#corLivre").value);
+  ler("capas/_site").then((v) => marcarCor(v?.cor || "")).catch((e) => console.error(e));
+
   // ---------- Editor ----------
   const f = $("#formRifa");
   let atual = null, capaNova = "";
@@ -185,7 +206,7 @@ async function painel() {
     atual = r; capaNova = "";
     f.reset();
     const v = r || { total: 100, preco: 10, status: "pausada", tema: "brasa", regra: "vendido", modo: "tudo", premios: [], pix: "", whatsapp: "" };
-    for (const k of ["titulo", "slug", "total", "preco", "status", "modo", "detalhes", "retirada", "pix", "whatsapp", "regra", "data", "tema", "descricao"]) f[k].value = v[k] ?? "";
+    for (const k of ["titulo", "slug", "total", "preco", "status", "modo", "detalhes", "retirada", "pix", "whatsapp", "regra", "data", "tema", "descricao", "cidade"]) f[k].value = v[k] ?? "";
     f.premios.value = v.premios.join("\n");
     // com pedidos feitos, link e quantidade não mudam (os números já vendidos dependem deles)
     const usada = !!r && Object.keys(pagos[r.slug] || {}).length > 0;
@@ -220,7 +241,7 @@ async function painel() {
     if (zap.length < 12) return (passo(2), aviso("WhatsApp incompleto: coloque o DDD."));
     if (f.regra.value === "data" && !f.data.value) return (passo(2), aviso("Escolha a data do sorteio."));
     const nova = {
-      titulo: f.titulo.value.trim(), descricao: f.descricao.value.trim(), preco: Number(f.preco.value), total: Math.round(Number(f.total.value)),
+      titulo: f.titulo.value.trim(), cidade: f.cidade.value.trim(), descricao: f.descricao.value.trim(), preco: Number(f.preco.value), total: Math.round(Number(f.total.value)),
       inicio: atual ? atual.inicio : 1, tema: f.tema.value, status: f.status.value, regra: f.regra.value,
       data: f.regra.value === "data" ? f.data.value : "",
       sorteio: f.regra.value === "data" ? new Date(f.data.value + "T12:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) : "Após a venda de toda a rifa",

@@ -26,7 +26,7 @@ export function el(tag, atrib = {}, ...filhos) {
 
 // ---------- rifas ----------
 export const RESERVADOS = ["gestor", "organizador", "capas", "api"];
-export const completar = (slug, r) => ({ premios: [], detalhes: "", retirada: "", descricao: "", modo: "tudo", inicio: 1, tema: "brasa", ...r, slug });
+export const completar = (slug, r) => ({ premios: [], detalhes: "", retirada: "", descricao: "", cidade: "", modo: "tudo", inicio: 1, tema: "brasa", ...r, slug });
 export function ouvirRifas(fn) {
   let banco = {};
   const juntar = () => Object.entries({ ...SEMENTES, ...banco })
@@ -51,6 +51,15 @@ export function aviso(texto, tempo = 6000) {
   clearTimeout(a._t);
   if (texto && tempo) a._t = setTimeout(() => (a.hidden = true), tempo);
 }
+// cor escolhida pelo gestor para a tela inicial (escurecida se for clara demais, para o texto continuar legível)
+export function corDoSite(cor) {
+  if (!/^#[0-9a-f]{6}$/i.test(cor || "")) return document.body.style.removeProperty("--cor-site");
+  const rgb = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
+  const luz = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+  const f = Math.min(1, 0.3 / (luz || 1));
+  document.body.style.setProperty("--cor-site", `rgb(${rgb.map((v) => Math.round(v * f)).join(",")})`);
+}
+export const semAcento = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 export function tema(nome) {
   document.body.dataset.tema = nome;
   $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--fundo").trim();
@@ -91,7 +100,7 @@ export function paginada(caixa, altura, desenharItem, vazio) {
     const por = linhas * colunas, paginas = Math.max(1, Math.ceil(itens.length / por));
     pagina = Math.max(0, Math.min(pagina, paginas - 1));
     lista.style.cssText = `grid-template-columns:repeat(${colunas},minmax(0,1fr));grid-auto-rows:${altura}px`;
-    lista.replaceChildren(...(itens.length ? itens.slice(pagina * por, (pagina + 1) * por).map(desenharItem) : [el("p", { class: "vazio" }, vazio)]));
+    lista.replaceChildren(...(itens.length ? itens.slice(pagina * por, (pagina + 1) * por).map(desenharItem) : [el("p", { class: "vazio" }, typeof vazio === "function" ? vazio() : vazio)]));
     info.textContent = `${pagina + 1} de ${paginas}`;
     voltar.disabled = !pagina;
     avancar.disabled = pagina >= paginas - 1;

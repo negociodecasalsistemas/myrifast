@@ -1,5 +1,5 @@
 // Página pública da rifa
-import { $, el, ouvir, ouvirRifas, gravar, caminho, numerosDe, capaDe, dinheiro, plural, fone, novoToken, aviso, tema, ajustarGrade, paginada } from "./base.js";
+import { $, el, ouvir, ouvirRifas, ler, corDoSite, semAcento, gravar, caminho, numerosDe, capaDe, dinheiro, plural, fone, novoToken, aviso, tema, ajustarGrade, paginada } from "./base.js";
 
 function claroEscuro(botao) {
   const aplicar = () => {
@@ -11,20 +11,65 @@ function claroEscuro(botao) {
   aplicar();
 }
 
+// para onde vão os pedidos de "Criar minha rifa"
+const ZAP_PEDIDOS = "5511934664498";
+
 export function inicio() {
-  const caixa = el("div", { class: "pag" });
-  const botao = el("button", { class: "icone" });
-  $("#app").replaceChildren(el("main", { class: "tela inicio" },
-    el("header", { class: "barra" }, botao, el("h1", {}, "Rifas"), el("a", { class: "icone", href: "/gestor", title: "Painel gerencial" }, "🔒")),
-    caixa));
-  claroEscuro(botao);
-  const mostrar = paginada(caixa, 92, (r) => {
+  $("#app").innerHTML = `
+  <main class="tela inicio">
+    <header class="barra">
+      <button type="button" class="icone" id="tema"></button>
+      <h1>Rifas</h1>
+      <a class="icone" href="/gestor" title="Painel gerencial" aria-label="Painel gerencial">🔒</a>
+    </header>
+    <p class="chamada">Escolha a sua rifa e concorra</p>
+    <input id="buscaCidade" type="search" placeholder="🔍 Pesquisar por cidade" aria-label="Pesquisar por cidade">
+    <div id="vitrineRifas" class="pag"></div>
+    <button type="button" class="btn" id="criarRifa">✨ Criar minha rifa</button>
+  </main>
+  <dialog id="pedido">
+    <form id="formPedido">
+      <h2>Criar minha rifa</h2>
+      <p>Preencha e envie pelo WhatsApp. Acertamos os detalhes por lá.</p>
+      <label>Seu nome<input name="nome" required minlength="2" maxlength="60" autocomplete="name"></label>
+      <label>Sua cidade<input name="cidade" required maxlength="40" placeholder="Cidade - UF"></label>
+      <label>O que vai ser sorteado?<input name="premio" required maxlength="100"></label>
+      <div class="dois">
+        <label>Quantos números<input name="total" type="number" min="10" max="300" required></label>
+        <label>Valor de cada (R$)<input name="valor" type="number" min="1" step="0.01" required></label>
+      </div>
+      <button class="btn zap">Enviar no WhatsApp</button>
+      <button type="button" class="link" id="fecharPedido">Cancelar</button>
+    </form>
+  </dialog>`;
+  tema("site");
+  claroEscuro($("#tema"));
+  ler("capas/_site").then((v) => { corDoSite(v?.cor); tema("site"); }).catch((e) => console.error(e));
+
+  let abertas = [];
+  const busca = $("#buscaCidade");
+  const mostrar = paginada($("#vitrineRifas"), 108, (r) => {
     const img = el("img", { alt: "" });
-    capaDe(r).then((c) => c && (img.src = c));
+    capaDe(r).then((c) => (c ? (img.src = c) : img.replaceWith(el("span", { class: "sem-capa" }, "🎟️"))));
     return el("a", { class: "cartaz", href: "/" + r.slug }, img,
-      el("span", {}, el("b", {}, r.titulo), el("small", {}, `${dinheiro(r.preco)} por número · ${r.sorteio}`)), el("i", {}, "›"));
-  }, "Nenhuma rifa aberta no momento.");
-  ouvirRifas((rifas) => mostrar(rifas.filter((r) => r.status === "aberta")));
+      el("span", { class: "texto-cartaz" }, el("b", {}, r.titulo), el("strong", {}, dinheiro(r.preco)), el("small", {}, r.sorteio)),
+      r.cidade ? el("em", { class: "cidade" }, "📍 " + r.cidade) : null);
+  }, () => (busca.value.trim() ? "Nenhuma rifa nessa cidade." : "Nenhuma rifa aberta no momento."));
+  const filtrar = () => mostrar(abertas.filter((r) => semAcento(r.cidade).includes(semAcento(busca.value))));
+  busca.oninput = filtrar;
+  ouvirRifas((rifas) => { abertas = rifas.filter((r) => r.status === "aberta"); filtrar(); });
+
+  $("#criarRifa").onclick = () => $("#pedido").showModal();
+  $("#fecharPedido").onclick = () => $("#pedido").close();
+  $("#formPedido").onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const msg = ["✨ *QUERO CRIAR MINHA RIFA*", "━━━━━━━━━━━━━━",
+      `👤 *Nome:* ${f.nome.value.trim()}`, `📍 *Cidade:* ${f.cidade.value.trim()}`, `🎁 *Sorteio de:* ${f.premio.value.trim()}`,
+      `🔢 *Quantidade de números:* ${f.total.value}`, `💰 *Valor de cada:* ${dinheiro(Number(f.valor.value))}`].join("\n");
+    window.open(`https://wa.me/${ZAP_PEDIDOS}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    $("#pedido").close();
+  };
 }
 
 export function abrir(slug) {
