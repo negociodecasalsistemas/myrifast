@@ -2,13 +2,13 @@
 export const GESTOR = "excellentservices.excel@gmail.com";
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyDXT1SVqCQt7tTrarohm-oF8dWDl1lNH-E",
-  authDomain: "sorteiorifa.firebaseapp.com",
-  databaseURL: "https://sorteiorifa-default-rtdb.firebaseio.com",
-  projectId: "sorteiorifa",
-  storageBucket: "sorteiorifa.firebasestorage.app",
-  messagingSenderId: "520868083926",
-  appId: "1:520868083926:web:34bedab85d77fb48dcf177"
+  apiKey: "AIzaSyDIG3nrjrGKWqr3CBISY4WwIK5tpvGCpAY",
+  authDomain: "myrifast.firebaseapp.com",
+  databaseURL: "https://myrifast-default-rtdb.firebaseio.com",
+  projectId: "myrifast",
+  storageBucket: "myrifast.firebasestorage.app",
+  messagingSenderId: "506543548556",
+  appId: "1:506543548556:web:2ad1eb6c7c187fc3cdf3a9"
 };
 
 // Rifas que já nascem criadas. Depois do primeiro login do gestor elas são salvas no banco
@@ -20,7 +20,7 @@ export const SEMENTES = {
     regra: "data", data: "2026-12-19", sorteio: "19 de dezembro",
     whatsapp: "5515997083366", pix: "15997083366",
     premios: ["Perfume"], modo: "tudo", detalhes: "", retirada: "",
-    capa: "/capas/perfume.jpg", ordem: 1
+    capa: "", ordem: 1
   },
   batata: {
     titulo: "Rifa do Trailer do Batata", descricao: "Vem participar e garantir o seu número!",
@@ -31,6 +31,6 @@ export const SEMENTES = {
     modo: "tudo",
     detalhes: "Sabores: Fraldinha • Costela • Linguiça • Coração de galinha • Panceta suína\nPode ser de um sabor só ou variado.\nEspetinho ao gosto do cliente: assado ou cru.",
     retirada: "Retirada do prêmio no Trailer do Batata",
-    capa: "/capas/batata.jpg", ordem: 2
+    capa: "", ordem: 2
   }
 };

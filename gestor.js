@@ -6,6 +6,17 @@ import { exigirLogin, sair } from "./login.js";
 const STATUS = { aberta: "Aberta", pausada: "Pausada", arquivada: "Arquivada" };
 const limpar = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
 
+// reduz a imagem antes de salvar no banco
+async function reduzir(arq) {
+  if (!arq) return "";
+  try {
+    const img = await createImageBitmap(arq), e = Math.min(1, 900 / Math.max(img.width, img.height));
+    const c = el("canvas", { width: Math.round(img.width * e), height: Math.round(img.height * e) });
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8);
+  } catch { aviso("Não consegui ler essa imagem."); return ""; }
+}
+
 export function abrir() {
   exigirLogin({ titulo: "Painel gerencial", voltar: "/", permitido: async (u) => u.email === GESTOR, dentro: painel });
 }
@@ -31,6 +42,7 @@ async function painel() {
     <nav class="abas">
       <button type="button" data-aba="rifas" class="ativa">Rifas</button>
       <button type="button" data-aba="equipe">Equipe</button>
+      <button type="button" data-aba="imagens">Imagens</button>
     </nav>
     <section data-tela="rifas">
       <div id="listaRifas" class="pag"></div>
@@ -43,6 +55,9 @@ async function painel() {
       </form>
       <div id="listaEquipe" class="pag"></div>
     </section>
+    <section data-tela="imagens" hidden>
+      <div id="listaImagens" class="pag"></div>
+    </section>
   </main>
   <dialog id="editor"><form id="formRifa">
     <h2 id="edTitulo"></h2>
@@ -52,6 +67,8 @@ async function painel() {
     </nav>
     <div class="passo" data-passo="0">
       <label>Nome da rifa<input name="titulo" maxlength="60" required></label>
+      <label>Imagem da rifa<input name="arquivo" type="file" accept="image/*"></label>
+      <img id="edCapa" alt="">
       <label>Link personalizado<input name="slug" maxlength="30" required autocapitalize="none"><small id="previaLink"></small></label>
       <div class="dois">
         <label>Quantidade de números<input name="total" type="number" min="10" max="300" required></label>
@@ -73,8 +90,6 @@ async function painel() {
     </div>
     <div class="passo" data-passo="3">
       <label>Cores<select name="tema"><option value="brasa">Brasa (vermelho e ouro)</option><option value="perfume">Bronze e ouro</option><option value="esmeralda">Esmeralda</option><option value="noite">Azul noite</option></select></label>
-      <label>Imagem da rifa<input name="arquivo" type="file" accept="image/*"></label>
-      <img id="edCapa" alt="">
       <label>Frase de chamada<input name="descricao" maxlength="120"></label>
     </div>
     <div class="dois"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn">Salvar</button></div>
@@ -84,6 +99,8 @@ async function painel() {
   $("#sair").onclick = sair;
   const mostrarRifas = paginada($("#listaRifas"), 108, cartao, "Nenhuma rifa criada.");
   const mostrarEquipe = paginada($("#listaEquipe"), 56, pessoa, "Só você tem acesso por enquanto.");
+
+  const mostrarImagens = paginada($("#listaImagens"), 76, imagemItem, "Crie uma rifa primeiro.");
 
   $$("main .abas button").forEach((b) => (b.onclick = () => {
     $$("main .abas button").forEach((x) => x.classList.toggle("ativa", x === b));
@@ -111,6 +128,24 @@ async function painel() {
           if (r.status !== "aberta" && !confirm(`Abrir as vendas de "${r.titulo}"?\n\nConfira:\nPix: ${r.pix}\nWhatsApp: ${r.whatsapp}\n${r.total} números de ${dinheiro(r.preco)}`)) return;
           await gravar({ [`rifas/${r.slug}/status`]: r.status === "aberta" ? "pausada" : "aberta" });
         }) }, r.status === "aberta" ? "Pausar" : "Abrir vendas")));
+  }
+
+  function imagemItem(r) {
+    const mini = el("img", { class: "mini-capa", alt: "" });
+    capaDe(r).then((c) => c && (mini.src = c));
+    const arquivo = el("input", { type: "file", accept: "image/*", hidden: true, onchange: () => tentar(async () => {
+      const dados = await reduzir(arquivo.files[0]);
+      if (!dados) return;
+      await gravar({ ["capas/" + r.slug]: dados, [`rifas/${r.slug}/capa`]: "banco", [`rifas/${r.slug}/capaEm`]: Date.now() });
+      aviso("Imagem salva em " + r.titulo);
+    }) });
+    return el("div", { class: "item" }, mini,
+      el("div", { class: "quem" }, el("b", {}, r.titulo), el("small", {}, r.capa ? "Com imagem" : "Sem imagem")),
+      arquivo,
+      el("button", { type: "button", class: "acao texto", onclick: () => arquivo.click() }, r.capa ? "Trocar" : "Enviar"),
+      r.capa ? el("button", { type: "button", class: "acao", "aria-label": "Remover imagem de " + r.titulo, onclick: () => tentar(async () => {
+        if (confirm(`Remover a imagem de "${r.titulo}"?`)) await gravar({ ["capas/" + r.slug]: null, [`rifas/${r.slug}/capa`]: "", [`rifas/${r.slug}/capaEm`]: Date.now() });
+      }) }, "✕") : null);
   }
 
   function pessoa([chave, p]) {
@@ -165,17 +200,11 @@ async function painel() {
   }
   $("#nova").onclick = () => editar(null);
 
-  // reduz a imagem antes de salvar no banco
   f.arquivo.onchange = async () => {
-    const arq = f.arquivo.files[0];
-    if (!arq) return;
-    try {
-      const img = await createImageBitmap(arq), e = Math.min(1, 900 / Math.max(img.width, img.height));
-      const c = el("canvas", { width: Math.round(img.width * e), height: Math.round(img.height * e) });
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      capaNova = c.toDataURL("image/jpeg", 0.8);
-      $("#edCapa").src = capaNova; $("#edCapa").hidden = false;
-    } catch { aviso("Não consegui ler essa imagem."); }
+    const dados = await reduzir(f.arquivo.files[0]);
+    if (!dados) return;
+    capaNova = dados;
+    $("#edCapa").src = dados; $("#edCapa").hidden = false;
   };
 
   // campo obrigatório vazio em outra aba: mostra a aba dele
@@ -197,7 +226,7 @@ async function painel() {
       sorteio: f.regra.value === "data" ? new Date(f.data.value + "T12:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) : "Após a venda de toda a rifa",
       whatsapp: zap, pix: f.pix.value.trim(), premios: f.premios.value.split("\n").map((p) => p.trim()).filter(Boolean),
       modo: f.modo.value, detalhes: f.detalhes.value.trim(), retirada: f.retirada.value.trim(),
-      capa: capaNova ? "banco" : atual?.capa || "", ordem: atual ? atual.ordem || 0 : Date.now()
+      capa: capaNova ? "banco" : atual?.capa || "", capaEm: capaNova ? Date.now() : atual?.capaEm || 0, ordem: atual ? atual.ordem || 0 : Date.now()
     };
     tentar(async () => {
       await gravar({ ["rifas/" + slug]: nova, ...(capaNova && { ["capas/" + slug]: capaNova }) });
@@ -215,6 +244,7 @@ async function painel() {
   // ---------- Dados ----------
   function desenhar() {
     mostrarRifas(rifas);
+    mostrarImagens(rifas);
     const vivas = rifas.filter((r) => r.status !== "arquivada");
     $("#totais").replaceChildren(...[
       ["Rifas abertas", rifas.filter((r) => r.status === "aberta").length],
