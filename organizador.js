@@ -270,7 +270,7 @@ function painel(slug, user, minhas) {
     const r = rifas.find((x) => x.slug === slug);
     if (!r) return location.replace("/");
     rifa = r;
-    tema(r.tema);
+    tema("painel");
     document.title = "Organizador · " + r.titulo;
     $("#qual").replaceChildren(...rifas.filter((x) => !minhas || minhas.includes(x.slug)).map((x) => el("option", { value: x.slug, selected: x.slug === slug }, x.titulo)));
     const novos = numerosDe(r);

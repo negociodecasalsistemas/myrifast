@@ -1,5 +1,5 @@
 // Painel gerencial: rifas e equipe (só o e-mail gestor)
-import { $, $$, el, ouvir, ouvirRifas, ler, gravar, caminho, capaDe, dinheiro, aviso, tema, paginada, RESERVADOS } from "./base.js";
+import { $, $$, el, ouvir, ouvirRifas, ler, gravar, caminho, capaDe, dinheiro, aviso, tema, corDoSite, paginada, RESERVADOS } from "./base.js";
 import { GESTOR, SEMENTES } from "./config.js";
 import { exigirLogin, sair } from "./login.js";
 import { icone } from "./icones.js";
@@ -36,7 +36,7 @@ async function painel() {
   <main class="tela painel">
     <header class="barra">
       <a class="icone" href="/" title="Início" aria-label="Início">${icone("voltar")}</a>
-      <h1>Painel gerencial</h1>
+      <h1>Painel <em>gerencial</em></h1>
       <button type="button" class="icone" id="sair" title="Sair" aria-label="Sair">${icone("sair")}</button>
     </header>
     <div id="totais" class="resumo"></div>
@@ -69,7 +69,7 @@ async function painel() {
       <div id="listaVitrine" class="pag"></div>
     </section>
     <section data-tela="cor" hidden>
-      <p class="vazio">Cor dos detalhes da tela inicial (o fundo é branco)</p>
+      <p class="vazio">Cor dos detalhes do site e do painel (o fundo é branco)</p>
       <div id="cores" class="cores"></div>
       <label>Outra cor<input id="corLivre" type="color" value="#a67c1e"></label>
     </section>
@@ -113,7 +113,7 @@ async function painel() {
     <div class="dois"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn">Salvar</button></div>
     <button type="button" class="link perigo" id="excluir">Excluir esta rifa</button>
   </form></dialog>`;
-  tema("noite");
+  tema("painel");
   $("#sair").onclick = sair;
   const mostrarRifas = paginada($("#listaRifas"), 108, cartao, "Nenhuma rifa criada.");
   const mostrarEquipe = paginada($("#listaEquipe"), 56, pessoa, "Só você tem acesso por enquanto.");
@@ -208,7 +208,7 @@ async function painel() {
 
   // ---------- Cor da tela inicial ----------
   const CORES = [["Dourado", ""], ["Preto", "#1c1c1c"], ["Vinho", "#5c120d"], ["Azul", "#14285a"], ["Verde", "#0f4a35"], ["Roxo", "#3b1a5c"]];
-  const salvarCor = (cor) => tentar(async () => { await gravar({ "capas/_site": { cor } }); marcarCor(cor); aviso("Cor da tela inicial salva."); });
+  const salvarCor = (cor) => tentar(async () => { await gravar({ "capas/_site": { cor } }); marcarCor(cor); corDoSite(cor); aviso("Cor salva."); });
   function marcarCor(cor) {
     $("#corLivre").value = cor || "#a67c1e";
     $$("#cores button").forEach((b) => b.classList.toggle("ativa", b.dataset.cor === cor));

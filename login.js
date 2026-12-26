@@ -1,6 +1,6 @@
 // Tela de login (organizador e gestor)
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import { $, auth, aviso } from "./base.js";
+import { $, auth, aviso, ler, tema, corDoSite } from "./base.js";
 
 const ERROS = {
   "auth/invalid-credential": "E-mail ou senha incorretos.",
@@ -19,10 +19,14 @@ export const sair = () => signOut(auth).then(() => location.reload());
 // permitido(user) diz se a conta pode entrar; dentro(user) monta o painel
 export function exigirLogin({ titulo, voltar, permitido, dentro }) {
   const app = $("#app");
+  // login e painéis usam o mesmo tema do site
+  tema("painel");
+  ler("capas/_site").then((v) => { corDoSite(v?.cor); tema("painel"); }).catch((e) => console.error(e));
   function formulario() {
     app.innerHTML = `
     <main class="tela centro">
       <form id="formLogin" class="cartao-login">
+        <span class="logo">My Rifast<i></i></span>
         <h1></h1>
         <label>E-mail<input id="email" type="email" required autocomplete="username" autocapitalize="none" placeholder="seu@email.com"></label>
         <label>Senha<input id="senha" type="password" required minlength="6" autocomplete="current-password" placeholder="mínimo 6 caracteres"></label>
@@ -38,6 +42,7 @@ export function exigirLogin({ titulo, voltar, permitido, dentro }) {
     </main>`;
     $("#formLogin h1").textContent = titulo;
     $("#volta").href = voltar;
+    if (voltar === "/") $("#volta").textContent = "Voltar ao site";
     const email = () => $("#email").value.trim().toLowerCase();
     $("#google").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(falha);
     $("#formLogin").onsubmit = async (e) => {
