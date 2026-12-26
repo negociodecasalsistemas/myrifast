@@ -21,6 +21,8 @@ const P = {
   relogio: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
   qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-6v-2M18 17v.100"/>',
   pessoas: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3 5.500"/>',
+  diagonal: '<path d="M7 17 17 7M8 7h9v9"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
   mensagem: '<path d="M4 5.500h16v11H10l-5 3.500v-3.500H4Z"/><path d="M8 10h8M8 13h5"/>'
 };
 export const icone = (nome) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[nome]}</svg>`;
