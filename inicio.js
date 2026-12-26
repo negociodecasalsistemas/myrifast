@@ -67,7 +67,7 @@ export function abrir() {
 
   <section class="largo secao" id="rifas">
     <div class="cabeca">
-      <div><span class="olho">Rifas abertas</span><h2>Escolha a sua e <em>concorra</em></h2><p class="apoio" id="resumoRifas"></p></div>
+      <div><span class="olho">Nossas rifas</span><h2>Escolha a sua e <em>concorra</em></h2><p class="apoio" id="resumoRifas"></p></div>
       <select id="ordem" aria-label="Ordenar"><option value="">Mais antigas</option><option value="novas">Mais novas</option><option value="preco">Menor preço</option></select>
     </div>
     <label class="procura na-lista">${icone("busca")}<input id="buscaRifa" type="search" placeholder="Pesquisar por cidade ou nome da rifa" aria-label="Pesquisar rifas"></label>
@@ -157,11 +157,15 @@ export function abrir() {
   }).catch((e) => console.error(e));
 
   // ---------- rifas abertas ----------
-  const grade = $("#vitrineRifas"), busca = $("#buscaCidade"), vendidos = {}, capas = {}, escutando = new Set();
+  const grade = $("#vitrineRifas"), busca = $("#buscaCidade"), vendidos = {}, sorteadas = {}, capas = {}, escutando = new Set();
   let abertas = [];
   function cartao(r) {
     const foto = el("div", { class: "foto" });
-    const selo = el("span", { class: "preco-selo" }, dinheiro(r.preco), el("small", {}, " / número"));
+    // pausadas ficam em preto e branco, como portfólio
+    const parada = r.status !== "aberta";
+    const selo = parada
+      ? el("span", { class: "preco-selo" }, sorteadas[r.slug] ? "Encerrada" : "Pausada")
+      : el("span", { class: "preco-selo" }, dinheiro(r.preco), el("small", {}, " / número"));
     const sobre = el("div", { class: "sobreposto" });
     sobre.innerHTML = `<b>Ver rifa</b><span>${icone("diagonal")}</span>`;
     foto.append(el("span", { class: "sem" }, r.titulo), selo, sobre);
@@ -172,10 +176,10 @@ export function abrir() {
     const url = el("div", { class: "barra-url" });
     url.innerHTML = "<i></i><i></i><i></i><span></span>";
     url.lastChild.textContent = `${location.host}/${r.slug}`;
-    return el("a", { class: "vitrine-card", href: "/" + r.slug }, url, foto,
+    return el("a", { class: "vitrine-card" + (parada ? " parada" : ""), href: "/" + r.slug }, url, foto,
       el("div", { class: "corpo" }, el("b", {}, r.titulo),
         el("div", { class: "progresso" }, el("i", { style: `width:${(usados / r.total) * 100}%` })),
-        el("small", {}, `${r.total - usados} de ${r.total} números livres`), cidade));
+        el("small", {}, !parada ? `${r.total - usados} de ${r.total} números livres` : sorteadas[r.slug] ? "Sorteio realizado" : "Sem vendas no momento"), cidade));
   }
   // convite discreto, sempre abaixo das rifas
   function convite() {
@@ -189,6 +193,7 @@ export function abrir() {
     const lista = abertas.filter((r) => semAcento(r.cidade).includes(q) || semAcento(r.titulo).includes(q));
     if (ordem === "preco") lista.sort((a, b) => a.preco - b.preco);
     if (ordem === "novas") lista.reverse();
+    lista.sort((a, b) => (a.status !== "aberta") - (b.status !== "aberta")); // abertas sempre primeiro
     grade.replaceChildren(...lista.map(cartao));
     if (!lista.length && q) grade.append(el("p", { class: "vazio" }, "Nenhuma rifa encontrada."));
     grade.append(convite());
@@ -207,12 +212,14 @@ export function abrir() {
   $("#ordem").onchange = desenhar;
   $("#procura").onsubmit = (e) => { e.preventDefault(); desenhar(); rolar("rifas"); };
   ouvirRifas((rifas) => {
-    abertas = rifas.filter((r) => r.status === "aberta");
-    $("#contagem").textContent = abertas.length ? `${abertas.length} ${abertas.length === 1 ? "rifa aberta" : "rifas abertas"} agora` : "Rifas online com o seu link";
+    abertas = rifas.filter((r) => r.status === "aberta" || r.status === "pausada"); // arquivadas não aparecem
+    const vendendo = abertas.filter((r) => r.status === "aberta").length;
+    $("#contagem").textContent = vendendo ? `${vendendo} ${vendendo === 1 ? "rifa aberta" : "rifas abertas"} agora` : "Rifas online com o seu link";
     abertas.forEach((r) => {
       if (escutando.has(r.slug)) return;
       escutando.add(r.slug);
       ouvir(caminho(r) + "numeros", (v) => { vendidos[r.slug] = v || {}; desenhar(); });
+      ouvir("resultados/" + r.slug, (v) => { sorteadas[r.slug] = !!v; desenhar(); });
     });
     atalhos();
     desenhar();

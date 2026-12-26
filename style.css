@@ -479,3 +479,4 @@ body[data-tema=painel] .cartao-login .logo{font-style:italic;font-size:2rem;disp
   body[data-tema=painel] .painel>.abas~:is(section,form):not(.resumo~*){grid-row:2/4}
   body[data-tema=painel] .painel>.gerencial{grid-column:2;grid-row:4}
 }
+.vitrine-card.parada{filter:grayscale(1);opacity:.82}.vitrine-card.parada:hover{opacity:1}
