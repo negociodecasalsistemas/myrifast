@@ -164,10 +164,11 @@ export function abrir() {
     // pausadas ficam em preto e branco, como portfólio
     const parada = r.status !== "aberta";
     const selo = parada
-      ? el("span", { class: "preco-selo" }, sorteadas[r.slug] ? "Encerrada" : "Pausada")
+      ? el("span", { class: "preco-selo" }, sorteadas[r.slug] ? "Encerrada" : "Indisponível")
       : el("span", { class: "preco-selo" }, dinheiro(r.preco), el("small", {}, " / número"));
     const sobre = el("div", { class: "sobreposto" });
     sobre.innerHTML = `<b>Ver rifa</b><span>${icone("diagonal")}</span>`;
+    sobre.hidden = parada;
     foto.append(el("span", { class: "sem" }, r.titulo), selo, sobre);
     (capas[r.slug + (r.capaEm || "")] ||= capaDe(r)).then((c) => c && foto.replaceChildren(el("img", { src: c, alt: "" }), selo, sobre));
     const usados = Math.min(r.total, Object.keys(vendidos[r.slug] || {}).length);
@@ -176,10 +177,11 @@ export function abrir() {
     const url = el("div", { class: "barra-url" });
     url.innerHTML = "<i></i><i></i><i></i><span></span>";
     url.lastChild.textContent = `${location.host}/${r.slug}`;
-    return el("a", { class: "vitrine-card" + (parada ? " parada" : ""), href: "/" + r.slug }, url, foto,
+    // pausada: só aparece, não abre
+    return el(parada ? "div" : "a", { class: "vitrine-card" + (parada ? " parada" : ""), href: parada ? null : "/" + r.slug }, url, foto,
       el("div", { class: "corpo" }, el("b", {}, r.titulo),
-        el("div", { class: "progresso" }, el("i", { style: `width:${(usados / r.total) * 100}%` })),
-        el("small", {}, !parada ? `${r.total - usados} de ${r.total} números livres` : sorteadas[r.slug] ? "Sorteio realizado" : "Sem vendas no momento"), cidade));
+        parada ? null : el("div", { class: "progresso" }, el("i", { style: `width:${(usados / r.total) * 100}%` })),
+        el("small", {}, parada ? "Essa rifa não está mais disponível" : `${r.total - usados} de ${r.total} números livres`), cidade));
   }
   // convite discreto, sempre abaixo das rifas
   function convite() {

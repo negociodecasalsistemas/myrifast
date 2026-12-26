@@ -480,3 +480,5 @@ body[data-tema=painel] .cartao-login .logo{font-style:italic;font-size:2rem;disp
   body[data-tema=painel] .painel>.gerencial{grid-column:2;grid-row:4}
 }
 .vitrine-card.parada{filter:grayscale(1);opacity:.82}.vitrine-card.parada:hover{opacity:1}
+div.vitrine-card.parada{cursor:default}div.vitrine-card.parada:hover{transform:none;box-shadow:none;opacity:.82;border-color:var(--linha)}div.vitrine-card.parada:hover .foto img{transform:none}
+@media (max-width:600px){.vitrine-card.parada .corpo>small{display:block;white-space:normal;font-size:.54rem;line-height:1.25}}

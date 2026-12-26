@@ -78,7 +78,6 @@ export function abrir(slug) {
   const grade = $("#grade");
   medir = ajustarGrade(grade);
 
-  let sorteada = false;
   const tomado = (n) => !!numeros["n" + n]?.status;
   const aberta = () => rifa.status === "aberta";
 
@@ -92,7 +91,7 @@ export function abrir(slug) {
       b.title = r ? "reservado" : "livre";
     });
     const q = selecionados.size, livres = todos.filter((n) => !tomado(n)).length;
-    $("#restam").textContent = aberta() ? `${livres} livres` : rifa.status === "pausada" && !sorteada ? "Vendas em breve" : "Rifa encerrada";
+    $("#restam").textContent = aberta() ? `${livres} livres` : rifa.status === "pausada" ? "Vendas em breve" : "Rifa encerrada";
     $("#continuar").hidden = !q;
     $("#divulgar").hidden = !!q;
     $("#continuar").textContent = `Continuar · ${plural(q)} · ${dinheiro(q * rifa.preco)} →`;
@@ -125,8 +124,6 @@ export function abrir(slug) {
       parar = ouvir(caminho(r) + "numeros", (v) => { numeros = v || {}; pintar(); });
       ouvir("resultados/" + slug, (v) => {
         const lista = v ? Object.values(v) : [];
-        sorteada = !!lista.length;
-        pintar();
         $("#resultado").hidden = !lista.length;
         $("#resultado").textContent = lista.length ? "Sorteado: " + lista.map((g) => `Nº ${g.n} · ${g.nome}`).join("  |  ") : "";
       });
@@ -134,8 +131,16 @@ export function abrir(slug) {
     pintar();
   }
 
+  let bloqueada = false;
   ouvirRifas((rifas) => {
     const r = rifas.find((x) => x.slug === slug);
+    // rifa pausada não pode ser aberta pelo público
+    if (r?.status === "pausada") {
+      bloqueada = true;
+      tema(r.tema);
+      return $("#app").replaceChildren(el("main", { class: "tela centro" }, el("h1", {}, "Essa rifa não está mais disponível"), el("a", { class: "btn", href: "/" }, "Ver rifas abertas")));
+    }
+    if (bloqueada) return location.reload();
     if (r) return montar(r);
     $("#app").replaceChildren(el("main", { class: "tela centro" }, el("h1", {}, "Rifa não encontrada"), el("a", { class: "btn", href: "/" }, "Ver rifas abertas")));
   });
