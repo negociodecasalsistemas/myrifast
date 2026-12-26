@@ -70,6 +70,7 @@ export function abrir() {
       <div><span class="olho">Rifas abertas</span><h2>Escolha a sua e <em>concorra</em></h2><p class="apoio" id="resumoRifas"></p></div>
       <select id="ordem" aria-label="Ordenar"><option value="">Mais antigas</option><option value="novas">Mais novas</option><option value="preco">Menor preço</option></select>
     </div>
+    <label class="procura na-lista">${icone("busca")}<input id="buscaRifa" type="search" placeholder="Pesquisar por cidade ou nome da rifa" aria-label="Pesquisar rifas"></label>
     <div class="filtros" id="filtros"></div>
     <div class="catalogo" id="vitrineRifas"></div>
   </section>
@@ -176,35 +177,35 @@ export function abrir() {
         el("div", { class: "progresso" }, el("i", { style: `width:${(usados / r.total) * 100}%` })),
         el("small", {}, `${r.total - usados} de ${r.total} números livres`), cidade));
   }
-  // espaço que sobra na última linha vira o convite, para não ficar buraco
-  function convite(qtd) {
-    const colunas = getComputedStyle(grade).gridTemplateColumns.split(" ").length;
-    const c = el("div", { class: "convite", style: `--vaga:${colunas - (qtd % colunas)}` });
-    c.innerHTML = `<h3>Sua rifa pode estar aqui</h3><p>Com link próprio, a sua imagem e os seus prêmios.</p>${pedir()}`;
+  // convite discreto, sempre abaixo das rifas
+  function convite() {
+    const c = el("div", { class: "convite" });
+    c.innerHTML = `<span>Sua rifa pode estar aqui</span>${pedir()}`;
     $("button", c).onclick = () => $("#pedido").showModal();
     return c;
   }
   function desenhar() {
     const q = semAcento(busca.value), ordem = $("#ordem").value;
-    const lista = abertas.filter((r) => semAcento(r.cidade).includes(q));
+    const lista = abertas.filter((r) => semAcento(r.cidade).includes(q) || semAcento(r.titulo).includes(q));
     if (ordem === "preco") lista.sort((a, b) => a.preco - b.preco);
     if (ordem === "novas") lista.reverse();
     grade.replaceChildren(...lista.map(cartao));
-    if (!lista.length && q) grade.append(el("p", { class: "vazio" }, "Nenhuma rifa nessa cidade."));
-    grade.append(convite(lista.length));
+    if (!lista.length && q) grade.append(el("p", { class: "vazio" }, "Nenhuma rifa encontrada."));
+    grade.append(convite());
     $("#resumoRifas").textContent = `${lista.length} ${lista.length === 1 ? "rifa encontrada" : "rifas encontradas"}. Toque para ver os prêmios e escolher o número.`;
     $$("#filtros button").forEach((b) => b.classList.toggle("ativa", semAcento(b.dataset.cidade) === q));
   }
   function atalhos() {
     const cidades = [...new Set(abertas.map((r) => r.cidade).filter(Boolean))];
-    const botao = (nome, cidade, ir) => el("button", { type: "button", "data-cidade": cidade, onclick: () => { busca.value = cidade; desenhar(); if (ir) rolar("rifas"); } }, nome);
+    const botao = (nome, cidade, ir) => el("button", { type: "button", "data-cidade": cidade, onclick: () => { busca.value = $("#buscaRifa").value = cidade; desenhar(); if (ir) rolar("rifas"); } }, nome);
     $("#filtros").replaceChildren(botao("Todas", ""), ...cidades.map((c) => botao(c, c)));
     $("#cidades").replaceChildren(...(cidades.length ? ["Cidades:", ...cidades.slice(0, 4).map((c) => botao(c, c, true))] : []));
   }
-  busca.oninput = desenhar;
+  // as duas barras de pesquisa (topo e lista) andam juntas
+  busca.oninput = () => { $("#buscaRifa").value = busca.value; desenhar(); };
+  $("#buscaRifa").oninput = (e) => { busca.value = e.target.value; desenhar(); };
   $("#ordem").onchange = desenhar;
   $("#procura").onsubmit = (e) => { e.preventDefault(); desenhar(); rolar("rifas"); };
-  addEventListener("resize", desenhar);
   ouvirRifas((rifas) => {
     abertas = rifas.filter((r) => r.status === "aberta");
     $("#contagem").textContent = abertas.length ? `${abertas.length} ${abertas.length === 1 ? "rifa aberta" : "rifas abertas"} agora` : "Rifas online com o seu link";

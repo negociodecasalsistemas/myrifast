@@ -412,3 +412,17 @@ body.tingido .ouro-btn{color:#fff;border-color:var(--ouro);background:linear-gra
 .abre h1{font-size:clamp(2.7rem,5.3vw,4.9rem);margin:16px 0 18px}
 .abre{padding-top:14px}
 @media (max-width:600px){.pilha .marca{font-size:1.4rem}.abre h1{font-size:clamp(2.6rem,12.4vw,3.6rem)}}
+.procura.na-lista{margin:0 0 14px;max-width:520px;min-height:54px}
+/* rifas em fila: 5 por linha no computador, 4 no celular; o convite fica sempre abaixo, pequeno e no meio */
+.catalogo{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.catalogo>.vazio,.catalogo>.convite{grid-column:1/-1}
+.convite{justify-self:center;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;min-height:0;margin-top:14px;padding:8px 8px 8px 20px;border-radius:40px;background:#fff;border:1px solid var(--linha);color:var(--fraco);font-size:.9rem}
+.convite .ouro-btn{height:38px;padding:0 18px;font-size:.82rem}
+@media (max-width:1080px){.catalogo{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.vitrine-card .barra-url{display:none}.preco-selo small{display:none}.corpo{padding:12px}.corpo>b{font-size:.95rem}}
+@media (max-width:600px){
+  .catalogo{gap:6px}
+  .vitrine-card{border-radius:10px}.corpo{padding:6px;gap:4px}.corpo>b{font-size:.66rem}.corpo>small{display:none}.corpo .progresso{height:3px}
+  .cidade{font-size:.5rem;gap:2px;min-height:.8rem}.cidade .ico{width:8px;height:8px}
+  .preco-selo{top:4px;right:4px;font-size:.55rem;padding:2px 5px}.foto .sem{font-size:.85rem;padding:4px}
+  .convite{font-size:.76rem;padding:6px 6px 6px 14px;gap:10px;flex-wrap:nowrap}.convite .ouro-btn{height:34px;padding:0 12px;font-size:.72rem}.convite .ouro-btn .ico{display:none}
+}
