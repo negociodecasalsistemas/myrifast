@@ -44,6 +44,7 @@ async function painel() {
       <button type="button" data-aba="rifas" class="ativa">Rifas</button>
       <button type="button" data-aba="equipe">Equipe</button>
       <button type="button" data-aba="imagens">Imagens</button>
+      <button type="button" data-aba="vitrine">Vitrine</button>
       <button type="button" data-aba="cor">Cor</button>
     </nav>
     <section data-tela="rifas">
@@ -59,6 +60,13 @@ async function painel() {
     </section>
     <section data-tela="imagens" hidden>
       <div id="listaImagens" class="pag"></div>
+    </section>
+    <section data-tela="vitrine" hidden>
+      <form id="formVitrine">
+        <input id="vLegenda" maxlength="80" placeholder="Legenda (ex.: comanda no WhatsApp)" aria-label="Legenda">
+        <label class="btn">Escolher print e adicionar<input id="vArquivo" type="file" accept="image/*" hidden></label>
+      </form>
+      <div id="listaVitrine" class="pag"></div>
     </section>
     <section data-tela="cor" hidden>
       <p class="vazio">Cor dos detalhes da tela inicial (o fundo é branco)</p>
@@ -176,6 +184,27 @@ async function painel() {
     const novo = alvo === "*" ? { email, todas: true } : { email, rifas: { ...(atual && !atual.todas ? atual.rifas : {}), [alvo]: true } };
     tentar(async () => { await gravar({ ["organizadores/" + chave]: novo }); $("#formEquipe").reset(); aviso(`${email} autorizado.`); });
   };
+
+  // ---------- Vitrine do site (prints que passam na página inicial) ----------
+  const mostrarVitrine = paginada($("#listaVitrine"), 76, (s) => el("div", { class: "item" },
+    el("img", { class: "mini-capa", src: s.img, alt: "" }),
+    el("div", { class: "quem" }, el("b", {}, s.legenda || "Sem legenda")),
+    el("button", { type: "button", class: "acao", "aria-label": "Remover print", onclick: () => tentar(async () => {
+      if (!confirm("Remover este print do site?")) return;
+      await gravar({ ["capas/_vitrine/" + s.id]: null });
+      await lerVitrine();
+    }) }, "×")), "Sem prints: o site mostra exemplos automáticos.");
+  const lerVitrine = async () => mostrarVitrine(Object.entries((await ler("capas/_vitrine")) || {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => a.id.localeCompare(b.id)));
+  $("#formVitrine").onsubmit = (e) => e.preventDefault();
+  $("#vArquivo").onchange = () => tentar(async () => {
+    const img = await reduzir($("#vArquivo").files[0]);
+    if (!img) return;
+    await gravar({ ["capas/_vitrine/s" + Date.now()]: { img, legenda: $("#vLegenda").value.trim() } });
+    $("#formVitrine").reset();
+    await lerVitrine();
+    aviso("Print adicionado ao site.");
+  });
+  lerVitrine().catch((e) => console.error(e));
 
   // ---------- Cor da tela inicial ----------
   const CORES = [["Dourado", ""], ["Preto", "#1c1c1c"], ["Vinho", "#5c120d"], ["Azul", "#14285a"], ["Verde", "#0f4a35"], ["Roxo", "#3b1a5c"]];

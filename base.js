@@ -54,6 +54,7 @@ export function aviso(texto, tempo = 6000) {
 }
 // cor dos detalhes da tela inicial (escurecida se for clara demais, para aparecer no branco)
 export function corDoSite(cor) {
+  document.body.classList.toggle("tingido", /^#[0-9a-f]{6}$/i.test(cor || ""));
   if (!/^#[0-9a-f]{6}$/i.test(cor || "")) return document.body.style.removeProperty("--cor-site");
   const rgb = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
   const luz = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
