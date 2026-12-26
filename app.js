@@ -6,7 +6,8 @@
 const partes = location.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p).toLowerCase());
 
 if (partes[0] === "gestor") (await import("./gestor.js")).abrir();
+else if (partes[0] === "sobre") (await import("./sobre.js")).abrir();
 else if (partes[0] === "organizador") (await import("./organizador.js")).abrir("perfume"); // links antigos
 else if (partes[1] === "organizador") (await import("./organizador.js")).abrir(partes[0]);
 else if (partes[0] && partes[0] !== "index.html") (await import("./rifa.js")).abrir(partes[0]);
-else (await import("./rifa.js")).inicio();
+else (await import("./inicio.js")).abrir();

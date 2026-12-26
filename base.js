@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import { getDatabase, ref, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { firebaseConfig, SEMENTES } from "./config.js";
+import { icone } from "./icones.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -25,7 +26,7 @@ export function el(tag, atrib = {}, ...filhos) {
 }
 
 // ---------- rifas ----------
-export const RESERVADOS = ["gestor", "organizador", "capas", "api"];
+export const RESERVADOS = ["gestor", "organizador", "sobre", "capas", "api"];
 export const completar = (slug, r) => ({ premios: [], detalhes: "", retirada: "", descricao: "", cidade: "", modo: "tudo", inicio: 1, tema: "brasa", ...r, slug });
 export function ouvirRifas(fn) {
   let banco = {};
@@ -51,12 +52,12 @@ export function aviso(texto, tempo = 6000) {
   clearTimeout(a._t);
   if (texto && tempo) a._t = setTimeout(() => (a.hidden = true), tempo);
 }
-// cor escolhida pelo gestor para a tela inicial (escurecida se for clara demais, para o texto continuar legível)
+// cor dos detalhes da tela inicial (escurecida se for clara demais, para aparecer no branco)
 export function corDoSite(cor) {
   if (!/^#[0-9a-f]{6}$/i.test(cor || "")) return document.body.style.removeProperty("--cor-site");
   const rgb = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
   const luz = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-  const f = Math.min(1, 0.3 / (luz || 1));
+  const f = Math.min(1, 0.45 / (luz || 1));
   document.body.style.setProperty("--cor-site", `rgb(${rgb.map((v) => Math.round(v * f)).join(",")})`);
 }
 export const semAcento = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -88,8 +89,10 @@ export function ajustarGrade(grade) {
 export function paginada(caixa, altura, desenharItem, vazio) {
   let itens = [], pagina = 0;
   const lista = el("div", { class: "pag-itens" }), info = el("span");
-  const voltar = el("button", { type: "button", "aria-label": "Página anterior", onclick: () => { pagina--; desenhar(); } }, "‹");
-  const avancar = el("button", { type: "button", "aria-label": "Próxima página", onclick: () => { pagina++; desenhar(); } }, "›");
+  const voltar = el("button", { type: "button", "aria-label": "Página anterior", onclick: () => { pagina--; desenhar(); } });
+  const avancar = el("button", { type: "button", "aria-label": "Próxima página", onclick: () => { pagina++; desenhar(); } });
+  voltar.innerHTML = icone("voltar");
+  avancar.innerHTML = icone("avancar");
   const nav = el("div", { class: "pag-nav" }, voltar, info, avancar);
   caixa.replaceChildren(lista, nav);
   function desenhar() {

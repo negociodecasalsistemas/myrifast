@@ -2,6 +2,7 @@
 import { $, $$, el, ouvir, ouvirRifas, ler, gravar, caminho, capaDe, dinheiro, aviso, tema, paginada, RESERVADOS } from "./base.js";
 import { GESTOR, SEMENTES } from "./config.js";
 import { exigirLogin, sair } from "./login.js";
+import { icone } from "./icones.js";
 
 const STATUS = { aberta: "Aberta", pausada: "Pausada", arquivada: "Arquivada" };
 const limpar = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
@@ -34,9 +35,9 @@ async function painel() {
   $("#app").innerHTML = `
   <main class="tela painel">
     <header class="barra">
-      <a class="icone" href="/" title="Início" aria-label="Início">‹</a>
+      <a class="icone" href="/" title="Início" aria-label="Início">${icone("voltar")}</a>
       <h1>Painel gerencial</h1>
-      <button type="button" class="icone" id="sair" title="Sair" aria-label="Sair">⏻</button>
+      <button type="button" class="icone" id="sair" title="Sair" aria-label="Sair">${icone("sair")}</button>
     </header>
     <div id="totais" class="resumo"></div>
     <nav class="abas">
@@ -60,9 +61,9 @@ async function painel() {
       <div id="listaImagens" class="pag"></div>
     </section>
     <section data-tela="cor" hidden>
-      <p class="vazio">Cor de fundo da tela inicial do site</p>
+      <p class="vazio">Cor dos detalhes da tela inicial (o fundo é branco)</p>
       <div id="cores" class="cores"></div>
-      <label>Outra cor<input id="corLivre" type="color" value="#000000"></label>
+      <label>Outra cor<input id="corLivre" type="color" value="#a67c1e"></label>
     </section>
   </main>
   <dialog id="editor"><form id="formRifa">
@@ -154,7 +155,7 @@ async function painel() {
       el("button", { type: "button", class: "acao texto", onclick: () => arquivo.click() }, r.capa ? "Trocar" : "Enviar"),
       r.capa ? el("button", { type: "button", class: "acao", "aria-label": "Remover imagem de " + r.titulo, onclick: () => tentar(async () => {
         if (confirm(`Remover a imagem de "${r.titulo}"?`)) await gravar({ ["capas/" + r.slug]: null, [`rifas/${r.slug}/capa`]: "", [`rifas/${r.slug}/capaEm`]: Date.now() });
-      }) }, "✕") : null);
+      }) }, "×") : null);
   }
 
   function pessoa([chave, p]) {
@@ -162,7 +163,7 @@ async function painel() {
     return el("div", { class: "item" }, el("div", { class: "quem" }, el("b", {}, p.email), el("small", {}, onde)),
       el("button", { type: "button", class: "acao", "aria-label": "Remover " + p.email, onclick: () => tentar(async () => {
         if (confirm(`Retirar o acesso de ${p.email}?`)) await gravar({ ["organizadores/" + chave]: null });
-      }) }, "✕"));
+      }) }, "×"));
   }
 
   $("#formEquipe").onsubmit = (e) => {
@@ -177,14 +178,14 @@ async function painel() {
   };
 
   // ---------- Cor da tela inicial ----------
-  const CORES = [["Preto", ""], ["Vinho", "#5c120d"], ["Azul", "#14285a"], ["Verde", "#0f4a35"], ["Roxo", "#3b1a5c"], ["Marrom", "#4a3322"]];
+  const CORES = [["Dourado", ""], ["Preto", "#1c1c1c"], ["Vinho", "#5c120d"], ["Azul", "#14285a"], ["Verde", "#0f4a35"], ["Roxo", "#3b1a5c"]];
   const salvarCor = (cor) => tentar(async () => { await gravar({ "capas/_site": { cor } }); marcarCor(cor); aviso("Cor da tela inicial salva."); });
   function marcarCor(cor) {
-    $("#corLivre").value = cor || "#000000";
+    $("#corLivre").value = cor || "#a67c1e";
     $$("#cores button").forEach((b) => b.classList.toggle("ativa", b.dataset.cor === cor));
   }
   $("#cores").replaceChildren(...CORES.map(([nome, cor]) =>
-    el("button", { type: "button", "data-cor": cor, style: `background:${cor || "#0a0a0a"}`, onclick: () => salvarCor(cor) }, nome)));
+    el("button", { type: "button", "data-cor": cor, style: `background:${cor || "#a67c1e"}`, onclick: () => salvarCor(cor) }, nome)));
   $("#corLivre").onchange = () => salvarCor($("#corLivre").value);
   ler("capas/_site").then((v) => marcarCor(v?.cor || "")).catch((e) => console.error(e));
 

@@ -2,6 +2,7 @@
 import { $, el, ouvir, ouvirRifas, ler, gravar, caminho, numerosDe, capaDe, dinheiro, plural, fone, novoToken, aviso, tema, ajustarGrade, paginada } from "./base.js";
 import { GESTOR } from "./config.js";
 import { exigirLogin, sair } from "./login.js";
+import { icone, WHATSAPP } from "./icones.js";
 import { previa } from "./previa.js";
 import { imagemRelatorio, imagemRifa, imagemVitoria } from "./imagens.js";
 import { desenharRoleta, girar, aleatorio } from "./sorteio.js";
@@ -13,8 +14,6 @@ async function permissao(user) {
   if (!p) return [];
   return p.todas ? null : Object.keys(p.rifas || {});
 }
-
-const ZAP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8 5-1.3A10 10 0 1 0 12 2Zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1a17 17 0 0 1-1.7-.7 13 13 0 0 1-5-4.4c-.4-.5-1-1.5-1-2.8 0-1.3.7-2 1-2.2.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.4Z"/></svg>';
 
 export function abrir(slug) {
   exigirLogin({
@@ -37,9 +36,9 @@ function painel(slug, user, minhas) {
   $("#app").innerHTML = `
   <main class="tela painel">
     <header class="barra">
-      <a class="icone" id="ver" title="Ver a rifa" aria-label="Ver a rifa">‹</a>
+      <a class="icone" id="ver" title="Ver a rifa" aria-label="Ver a rifa">${icone("voltar")}</a>
       <select id="qual" aria-label="Rifa"></select>
-      <button type="button" class="icone" id="sair" title="Sair da conta" aria-label="Sair da conta">⏻</button>
+      <button type="button" class="icone" id="sair" title="Sair da conta" aria-label="Sair da conta">${icone("sair")}</button>
     </header>
     <nav class="abas">
       <button type="button" data-aba="lista" class="ativa">Participantes</button>
@@ -115,7 +114,7 @@ function painel(slug, user, minhas) {
   function item({ id, n, nome, telefone, pago: quitado }) {
     const ocupado = !quitado && pago(n);
     const zap = el("a", { class: "zapLink", href: "https://wa.me/55" + telefone.replace(/\D/g, ""), target: "_blank", rel: "noopener", "aria-label": "WhatsApp de " + nome });
-    zap.innerHTML = ZAP;
+    zap.innerHTML = WHATSAPP;
     const quem = editando
       ? el("input", { class: "ed", value: nome, maxlength: 60, "aria-label": "Nome", onchange: tentarNome })
       : el("b", {}, nome);
@@ -124,7 +123,7 @@ function painel(slug, user, minhas) {
       if (novo.length < 2) return aviso("O nome precisa ter pelo menos 2 letras.");
       tentar(() => gravar({ [`${caminho(rifa)}pedidos/${id}/nome`]: novo }))();
     }
-    return el("div", { class: "item" + (quitado ? " quitado" : "") },
+    const linha = el("div", { class: "item" + (quitado ? " quitado" : "") },
       el("span", { class: "numero" }, n),
       el("div", { class: "quem" }, quem, el("small", {}, `${telefone} · ${quitado ? "Pago" : ocupado ? "Número já ocupado" : "Não pagou"}`)),
       !quitado && !ocupado ? el("button", { type: "button", class: "acao ok", title: "Confirmar pagamento", "aria-label": "Confirmar pagamento", onclick: tentar(() => marcar(id, { n })) }, "✓") : null,
@@ -134,6 +133,8 @@ function painel(slug, user, minhas) {
         await gravar({ [`${base}pedidos/${id}`]: null, ...(numeros["n" + n]?.pedido === id && { [`${base}numeros/n${n}`]: null }) });
       }) }, "✕"),
       zap);
+    linha.querySelectorAll("button.acao").forEach((b) => (b.innerHTML = icone(b.classList.contains("ok") ? "certo" : "fechar")));
+    return linha;
   }
 
   function desenhar(forcar) {
@@ -167,7 +168,7 @@ function painel(slug, user, minhas) {
     const fim = feitos >= premios.length;
     $("#sortear").disabled = !pronto || fim;
     $("#sortear").textContent = fim ? "Sorteio concluído" : premios.length > 1 ? `Sortear: ${premios[feitos]}` : "Sortear";
-    $("#situacao").textContent = fim ? "🏆 " + sorteados().map((g) => `Nº ${g.n} · ${g.nome}`).join("  |  ")
+    $("#situacao").textContent = fim ? "Sorteado: " + sorteados().map((g) => `Nº ${g.n} · ${g.nome}`).join("  |  ")
       : pronto ? `Tudo pronto! ${lista.length} números pagos na roleta.`
       : `Sorteio: ${rifa.sorteio}. Pagos até agora: ${lista.length} de ${todos.length}.`;
     $("#refazer").hidden = !feitos;
